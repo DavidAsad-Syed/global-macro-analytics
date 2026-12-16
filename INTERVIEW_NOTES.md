@@ -91,3 +91,45 @@ Sharpe of 0.45 has a standard error of about 0.2, so it is significant but not b
 **Data fixes to mention:** EUR rate = German 3m interbank (euro-area series stopped Jan 2026);
 GBP = 3m interbank extended with the overnight rate after Jan 2026; JPY = 3m interbank
 back-filled with the call rate before Apr 2002.
+
+## Module 3: LLM scoring of FOMC statements
+
+**1. Walk me through the pipeline.**
+Scrape the statement links from the Fed's calendar and historical pages (link text "Statement"),
+cache the raw HTML, extract the body text, remove boilerplate and the list of voters. Score each
+statement two ways: a phrase dictionary (baseline) and Claude with a fixed JSON schema (score
+-2..+2, justification, quotes). Align with the 2-year Treasury yield: the statement comes out at
+2pm and the yield is an end-of-day value, so day-0 change = close on the day minus the previous
+close; weekend releases go to the next trading day. Regress the change on the score, Newey-West
+t-stats, subperiods.
+
+**2. The result is not significant. Is the project a failure?**
+No: it is the expected result and I can explain it. A statement's tone is mostly anticipated:
+the market has priced the decision, so only the surprise moves yields. The tone level has
+t = 0.2; the change in tone vs the previous statement, a crude surprise proxy, has t = 1.05. And
+much of the news is outside the text (dot plot, press conference): on 13 Dec 2023 the LLM
+scored the statement hawkish but the 2-year fell 27bp because the dot plot showed cuts. A
+signal that is never tested against a baseline and never shown failing would worry me more.
+
+**3. Why compare with a dictionary?**
+To know whether the LLM adds anything. Here the two correlate at 0.70 and neither is significant,
+so the LLM's extra cost buys a better read of nuance (it understands "some further policy
+firming may be needed") but no measurable trading value in this test. The dictionary was written
+before running the regressions, so it was not tuned on the result.
+
+**4. What is hindsight (look-ahead) bias with an LLM, and what did you do?**
+The model was trained on text written after these meetings, so it "knows" that e.g. 2022 was a
+hiking cycle. It could score with that knowledge rather than from the text. I limited it (no
+date, no voter names in the input, prompt says to judge only the text) but cannot remove it. A
+clean test needs a model whose training data stops before the sample, or only statements
+released after the model's training cutoff. Since my result is null, the bias did not create a
+fake signal, but any positive result would have to clear this.
+
+**5. How would you improve it?**
+(1) Use a real surprise: tone minus what was expected, or yield changes in a 30-minute window
+around 2pm from intraday futures data instead of end-of-day yields; (2) add the press-conference
+transcript and the dot plot; (3) score paragraph by paragraph (inflation, labour, guidance)
+instead of one number; (4) test on statements after the model's training cutoff. Cost control:
+input tokens counted with the free counting endpoint before scoring; everything is cached, so
+re-running the report costs nothing (full scoring was $0.81).
+

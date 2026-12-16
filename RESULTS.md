@@ -1,7 +1,8 @@
 # Results
 
 Data: FRED, downloaded 2026-12-16. Reproduce with `uv run python scripts/module1_curves.py`,
-`scripts/module1_swaps.py` and `scripts/module2_fx.py`.
+`scripts/module1_swaps.py`, `scripts/module2_fx.py` and `scripts/module3_fomc.py` (module 3 reads
+the cached LLM scores; FOMC statements from federalreserve.gov, downloaded 2026-12-16).
 
 ## Module 1: US Treasury curve and swaps
 
@@ -51,3 +52,30 @@ net of 3bp per unit traded.
 - Monthly VaR 95% / CVaR 95% for carry: 3.5% / 4.6%.
 
 ![FX strategies](reports/figures/m2_fx_strategies.png)
+
+## Module 3: FOMC statement tone vs the 2-year yield
+
+177 FOMC statements, Jan 2006 to Dec 2026 (173 with a rate decision). Each is scored -2 (very
+dovish) to +2 (very hawkish) by Claude Sonnet 5.5 (JSON output with justification and quotes,
+cached, total cost $0.81) and by a hand-written hawkish/dovish phrase dictionary. Regressions of
+the 2-year Treasury yield change (bp) on the score, Newey-West t-stats.
+
+| regressor | day 0: coef (bp) | t | 5 days: coef (bp) | t |
+|---|---|---|---|---|
+| LLM score (level) | 0.13 | 0.20 | 0.47 | 0.46 |
+| dictionary score (level) | -0.50 | -0.57 | -0.66 | -0.48 |
+| change in LLM score vs previous statement | 1.03 | 1.05 | 0.81 | 0.44 |
+| change in dictionary score | 0.09 | 0.07 | 3.15 | 1.07 |
+
+- **No significant signal over the full sample** (all R2 at or below 1%). The two scores agree
+  (correlation 0.70); the LLM is not clearly better than the word count.
+- Only 2020-2026 shows something: change in tone, day 0, LLM coef 2.75 bp (t 2.11), dictionary
+  3.17 bp (t 2.25), 58 statements. With 4 subperiods x 2 scores tested, this is fragile.
+- Why: markets react to the **surprise** against expectations, not to the tone, and the text is
+  only part of the news (dot plot, press conference). Example: 13 Dec 2023, scored hawkish (+1)
+  by the LLM, the 2-year fell 27bp on the day because the dot plot signalled cuts.
+- Bias the result is honest about: the LLM knows what happened after each meeting (hindsight).
+  Here it does not create a fake signal, but in a positive result it would have to be ruled out.
+
+![FOMC tone](reports/figures/m3_fomc_tone.png)
+
