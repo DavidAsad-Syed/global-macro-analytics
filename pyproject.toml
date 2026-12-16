@@ -1,0 +1,35 @@
+[project]
+name = "gma"
+version = "0.1.0"
+description = "Rates, FX and macro-signal analytics: yield curves, swaps, FX carry backtest, LLM central-bank signal"
+readme = "README.md"
+authors = [
+    { name = "DavidAsad-Syed", email = "dasadsyed@gmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "matplotlib>=3.11.2",
+    "numpy>=2.5.5",
+    "pandas>=3.1.2",
+    "scipy>=1.18.1",
+]
+
+[build-system]
+requires = ["uv_build>=0.13.16,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.7",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "NPY"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
