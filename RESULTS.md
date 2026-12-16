@@ -1,7 +1,7 @@
 # Results
 
-Data: FRED, downloaded 2026-12-16. Reproduce with `uv run python scripts/module1_curves.py`
-and `uv run python scripts/module1_swaps.py`.
+Data: FRED, downloaded 2026-12-16. Reproduce with `uv run python scripts/module1_curves.py`,
+`scripts/module1_swaps.py` and `scripts/module2_fx.py`.
 
 ## Module 1: US Treasury curve and swaps
 
@@ -33,3 +33,21 @@ and `uv run python scripts/module1_swaps.py`.
 ![Nelson-Siegel factors](reports/figures/m1_ns_factors.png)
 ![Curve fits](reports/figures/m1_curve_fits.png)
 ![Key-rate DV01](reports/figures/m1_key_rate_dv01.png)
+
+## Module 2: G10 FX carry and momentum
+
+9 currencies vs USD, monthly, Feb 2000 to Nov 2026 (322 months), long 3 / short 3, equal weights,
+net of 3bp per unit traded.
+
+| strategy | ann. return | vol | Sharpe | Sortino | max drawdown | skew | turnover/yr |
+|---|---|---|---|---|---|---|---|
+| Carry | 3.0% | 7.0% | 0.45 | 0.66 | -28.1% | -0.66 | 1.1x |
+| Momentum (12m) | -0.9% | 7.1% | -0.08 | -0.12 | -43.7% | 0.05 | 9.4x |
+| Blend 50/50 | 1.2% | 5.3% | 0.25 | 0.34 | -20.7% | -0.70 | 5.1x |
+
+- Carry is robust to costs (Sharpe 0.46 at 0bp, 0.44 at 10bp); momentum is not (-0.04 to -0.18).
+- Crash windows (carry / momentum): Aug-Dec 2008 -23.4% / +10.9%; Jan 2015 -3.5% / -2.8%;
+  Feb-Mar 2020 -7.3% / +5.3%. Correlation carry vs momentum: 0.10.
+- Monthly VaR 95% / CVaR 95% for carry: 3.5% / 4.6%.
+
+![FX strategies](reports/figures/m2_fx_strategies.png)

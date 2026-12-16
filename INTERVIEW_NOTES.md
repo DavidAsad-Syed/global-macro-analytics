@@ -46,3 +46,48 @@ relative to the 30y.
 **Data caveats to mention:** the 30y yield on FRED for 2002-2006 is a Treasury extrapolation (the
 bond was not issued); the 1-month bill starts in Aug 2001; bill yields are noisy (money-market
 demand), which hurts the short end of every parametric fit.
+
+## Module 2: FX carry backtest
+
+**1. Why is the carry return "spot change plus rate differential"? Isn't that ignoring the forward?**
+It *is* the forward return, by covered interest parity: F = S (1 + i_USD/12) / (1 + i_X/12), so
+buying X forward and selling at spot next month earns about dS/S + (i_X - i_USD)/12. I don't have
+free forward data, so I build the forward from rates. The gap (cross-currency basis) is a few bp
+normally but blew out in 2008, so my 2008 numbers are approximate. Also: OECD rates are 3-month
+interbank monthly averages, not the 1-month forward-implied rate.
+
+**2. If uncovered interest parity held, what would carry earn? Why does it earn something?**
+Zero: the high-rate currency would depreciate by exactly the rate gap. Empirically it doesn't
+(forward premium puzzle, Fama 1984), so carry earns a premium. The standard explanation is crash
+risk: carry loses in global risk-off episodes when funding currencies (JPY, CHF) rally. My
+numbers show it: skew -0.66, worst months Oct 2008 -10.5%, Sep 2008 -6.6%, Mar 2020 -5.5%, and
+-23% from Aug to Dec 2008. "Up the stairs, down the elevator."
+
+**3. How do you guarantee no look-ahead bias?**
+Weights decided at month end t only earn the return of month t+1 (weights.shift(1) * returns).
+The rate used in month t+1's carry is the one known at t. Two tests: (a) rewriting all data
+after a date leaves every earlier weight unchanged; (b) a position decided at t never earns the
+return of month t. Data subtlety: OECD monthly rates are averages, only known at month end, so
+they are stamped at month end; FX is the month-end close from daily data, not FRED's monthly
+average (averages smooth returns and fake autocorrelation).
+
+**4. Your momentum strategy loses money. Is the backtest broken?**
+No, it matches the literature: FX momentum in G10 has been weak since the 2000s (it is stronger
+in emerging currencies and at shorter horizons). It is also cost-sensitive: turnover is ~9.4x
+notional per year vs ~1.1x for carry, so its Sharpe falls from -0.04 at zero cost to -0.18 at
+10bp. Its value is as a hedge: correlation with carry is 0.10, and it made +10.9% in the 2008
+carry crash and +5.3% in Feb-Mar 2020. The 50/50 blend has a lower max drawdown (-21% vs -28%)
+but a lower Sharpe (0.25 vs 0.45) because momentum's mean is negative here. I would not claim
+momentum is a good standalone strategy.
+
+**5. What would you improve before trading this?**
+(1) Real forward points and bid-ask instead of a flat 3bp; (2) volatility scaling (carry legs
+with different vols, e.g. NZD vs EUR, are not equal risk); (3) daily or weekly risk management,
+since monthly sampling hides intramonth crashes: in Jan 2015 the CHF jumped ~30% intraday, but
+month-end to month-end it was +7.9% vs USD, so the carry short CHF only lost 3.5% in my data;
+(4) a longer and wider sample (emerging currencies) for statistical power: with 322 months, a
+Sharpe of 0.45 has a standard error of about 0.2, so it is significant but not by much.
+
+**Data fixes to mention:** EUR rate = German 3m interbank (euro-area series stopped Jan 2026);
+GBP = 3m interbank extended with the overnight rate after Jan 2026; JPY = 3m interbank
+back-filled with the call rate before Apr 2002.
