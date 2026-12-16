@@ -49,6 +49,22 @@ class DiscountCurve:
         return np.log(self.df(t1) / self.df(t2)) / (np.asarray(t2) - np.asarray(t1))
 
     def shifted(self, bp: float) -> DiscountCurve:
-        """Parallel shift of all zero rates by `bp` basis points (used for DV01)."""
+        """Parallel shift of all zero rates by `bp` basis points (used for DV01).
+
+        Because log D is linear between nodes, shifting every node's zero rate by h shifts the
+        zero rate by exactly h at EVERY maturity, not only at the nodes.
+        """
         t = self.times[1:]
         return DiscountCurve(t, np.exp(self.log_dfs[1:] - bp * 1e-4 * t))
+
+    def node_bumped(self, node: int, bp: float) -> DiscountCurve:
+        """Bump the zero rate of ONE node (index among the user nodes) by `bp` (key-rate bump).
+
+        With log-linear interpolation the bump fades linearly to zero at the neighbouring
+        nodes (a "tent"). The tents of all nodes add up to a parallel shift, so the key-rate
+        DV01s sum exactly to the parallel DV01.
+        """
+        t = self.times[1:]
+        log_dfs = self.log_dfs[1:].copy()
+        log_dfs[node] -= bp * 1e-4 * t[node]
+        return DiscountCurve(t, np.exp(log_dfs))
